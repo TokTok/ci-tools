@@ -22,6 +22,8 @@ for src in \
   "$ECR/restyler-clang-format:v16.0.6" \
   "$ECR/restyler-clang-format:v18.1.8" \
   "$ECR/restyler-dart-format:v3.1.13" \
+  "$ECR/restyler-isort:v9.0.2" \
+  "$ECR/restyler-nixfmt:v0.6.0" \
   "$ECR/restyler-prettier:v3.9.10-6" \
   "$ECR/restyler-reorder-python-imports:v3.19.0" \
   "$ECR/restyler-shellcheck:v0.11.0" \
