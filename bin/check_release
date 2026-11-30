@@ -4,7 +4,7 @@ import os
 import re
 import subprocess  # nosec
 import sys
-from typing import List, Optional, cast
+from typing import Any, List, Optional, cast
 
 import requests
 
@@ -23,9 +23,10 @@ def github_repo() -> str:
     )
 
 
-def release_github() -> Optional[str]:
+def github_releases() -> list[dict[str, Any]]:
     resp = requests.get(
         f"{os.environ['GITHUB_API_URL']}/repos/{github_repo()}/releases",
+        params={"per_page": "100"},
         auth=("", os.environ["GITHUB_TOKEN"]),
     )
 
@@ -34,7 +35,10 @@ def release_github() -> Optional[str]:
         print(f"WARNING: GitHub API failed to list releases: {releases}")
         print("WARNING: Aborting.")
         sys.exit(1)
+    return releases
 
+
+def release_github(releases: list[dict[str, Any]]) -> Optional[str]:
     # Drafts are hidden from tokens that can't push, as in PRs from forks.
     if not releases:
         print("WARNING: Could not find any releases.")
@@ -119,9 +123,9 @@ def release_local(path: str) -> tuple[Optional[str], str, bool]:
                     if (
                         arg.arg == "version"
                         and isinstance(arg.value, ast.Constant)
-                        and isinstance(arg.value.s, str)
+                        and isinstance(arg.value.value, str)
                     ):
-                        return arg.value.s, "BUILD.bazel", True
+                        return arg.value.value, "BUILD.bazel", True
 
     if os.path.exists(os.path.join(path, "configure.ac")):
         with open(os.path.join(path, "configure.ac"), "r") as fh:
@@ -151,7 +155,8 @@ def release_local(path: str) -> tuple[Optional[str], str, bool]:
 def main(prog: str, args: List[str]) -> None:
     path = args[0] if args else "."
 
-    gh_release = release_github()
+    releases = github_releases()
+    gh_release = release_github(releases)
     pr_release = release_pr_milestone()
     ms_release = release_milestone()
     local_release, local_origin, local_required = release_local(path)
@@ -161,6 +166,14 @@ def main(prog: str, args: List[str]) -> None:
     print(f"PR Milestone release: {pr_release}")
     print(f"Local release: {local_release} ({local_origin})")
 
+    if local_required and f"v{local_release}" in (
+        r["tag_name"] for r in releases if not r["draft"]
+    ):
+        print(
+            f"\nFAIL: {local_release} in {local_origin} is already released. "
+            "Bump it for the next release."
+        )
+        sys.exit(1)
     if local_required and gh_release and gh_release != local_release:
         print(
             f"\nFAIL: GitHub draft release {gh_release} does not match "

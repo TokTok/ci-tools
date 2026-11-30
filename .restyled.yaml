@@ -15,6 +15,8 @@ restylers:
       image: ghcr.io/toktok/restyler-autopep8:v2.3.2
   - black:
       image: ghcr.io/toktok/restyler-black:v26.10.1
+  - isort:
+      image: ghcr.io/toktok/restyler-isort:v9.0.2
   - prettier-markdown:
       image: ghcr.io/toktok/restyler-prettier:v3.9.10-6
   - prettier-yaml:
