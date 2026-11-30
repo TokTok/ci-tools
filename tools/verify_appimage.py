@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 import verify_common
 from lib import git, github
+from project_name import detect_project_name
 
 
 @dataclass
@@ -44,9 +45,7 @@ def main(config: Config) -> int:
 
     with verify_common.Workspace(repo_name, tag) as workspace:
         # Detect project name from the workspace (the cloned repo)
-        project_name = config.project_name or verify_common.detect_project_name(
-            workspace.root
-        )
+        project_name = config.project_name or detect_project_name(workspace.root)
 
         if not project_name:
             print(

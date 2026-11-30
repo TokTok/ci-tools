@@ -76,6 +76,12 @@ py_test(
 )
 
 py_test(
+    name = "project_name_test",
+    srcs = ["tools/project_name_test.py"],
+    deps = [":create_release_lib"],
+)
+
+py_test(
     name = "create_tarballs_test",
     srcs = ["tools/create_tarballs_test.py"],
     deps = [":create_release_lib"],

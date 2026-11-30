@@ -5,6 +5,8 @@ import os
 import subprocess  # nosec
 import sys
 
+from project_name import require_project_name
+
 
 def main() -> None:
     if len(sys.argv) < 3:
@@ -30,19 +32,7 @@ def main() -> None:
             f.write("EOF\n")
 
             if not project_name:
-                project_name = (
-                    subprocess.check_output(  # nosec
-                        [
-                            "pcregrep",
-                            "-M",
-                            "-o1",
-                            r"project\(\s*(\S+)",
-                            "CMakeLists.txt",
-                        ]
-                    )
-                    .decode()
-                    .strip()
-                )
+                project_name = require_project_name()
             f.write(f"project-name={project_name}\n")
 
 

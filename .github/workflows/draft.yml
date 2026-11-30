@@ -17,6 +17,7 @@ jobs:
     uses: ./.github/workflows/release-drafter.yml
 
   netlify:
+    if: github.event_name == 'pull_request_target'
     uses: ./.github/workflows/netlify.yml
     with:
       dockerfile: platform/wasm/wasm.Dockerfile

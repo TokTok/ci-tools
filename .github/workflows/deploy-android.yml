@@ -36,8 +36,6 @@ jobs:
           - build-type: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'packaging') || contains(github.ref, 'refs/tags/v')) && 'Debug' }}
           - version: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'packaging') && '6.12.0' }}
     steps:
-      - name: Install prerequisites
-        run: sudo apt-get install -y --no-install-recommends pcregrep
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -64,10 +62,7 @@ jobs:
       - name: Determine artifact file name
         id: artifact
         run: |
-          PROJECT_NAME="${{ inputs.project-name }}"
-          if [ -z "$PROJECT_NAME" ]; then
-            PROJECT_NAME="$(pcregrep -M -o1 'project\(\s*(\S+)' CMakeLists.txt)"
-          fi
+          PROJECT_NAME="$(third_party/ci-tools/tools/project_name.py "${{ inputs.project-name }}")"
           echo "project-name=$PROJECT_NAME" >>$GITHUB_OUTPUT
 
           ARTIFACT_TYPE="$(echo '${{ matrix.build-type }}' | tr '[:upper:]' '[:lower:]')"

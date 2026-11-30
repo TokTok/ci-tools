@@ -4,7 +4,6 @@ brew "bash"  # macOS bash is too old
 brew "cmake"
 brew "git"
 brew "ninja"
-brew "pcre2" # for pcre2grep
 brew "zip"
 # accelerate builds with ccache
 brew "ccache"

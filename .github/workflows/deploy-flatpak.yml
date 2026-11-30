@@ -41,9 +41,9 @@ jobs:
       matrix:
         arch: [x86_64]
     runs-on: ubuntu-24.04
+    outputs:
+      project-name: ${{ steps.artifact.outputs.project-name }}
     steps:
-      - name: Install prerequisites
-        run: sudo apt-get install -y --no-install-recommends pcregrep
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -70,10 +70,7 @@ jobs:
       - name: Determine artifact file name
         id: artifact
         run: |
-          PROJECT_NAME="${{ inputs.project-name }}"
-          if [ -z "$PROJECT_NAME" ]; then
-            PROJECT_NAME="$(pcregrep -M -o1 'project\(\s*(\S+)' CMakeLists.txt)"
-          fi
+          PROJECT_NAME="$(third_party/ci-tools/tools/project_name.py "${{ inputs.project-name }}")"
           echo "project-name=$PROJECT_NAME" >>$GITHUB_OUTPUT
 
           ARTIFACT="$PROJECT_NAME.flatpak"
@@ -155,8 +152,6 @@ jobs:
         arch: [x86_64]
     runs-on: ubuntu-22.04
     steps:
-      - name: Install prerequisites
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pcregrep
       - uses: actions/checkout@v7
         if: inputs.test-files
         with:
@@ -166,10 +161,7 @@ jobs:
       - name: Determine artifact file name
         id: artifact
         run: |
-          PROJECT_NAME="${{ inputs.project-name }}"
-          if [ -z "$PROJECT_NAME" ]; then
-            PROJECT_NAME="$(pcregrep -M -o1 'project\(\s*(\S+)' CMakeLists.txt)"
-          fi
+          PROJECT_NAME="${{ needs.build.outputs.project-name }}"
           ARTIFACT="$PROJECT_NAME.flatpak"
           echo "artifact=$ARTIFACT" >>$GITHUB_OUTPUT
           echo "artifact-ref=$PROJECT_NAME-${{ github.sha }}-flatpak-${{ matrix.arch }}" >>$GITHUB_OUTPUT
@@ -180,7 +172,7 @@ jobs:
         with:
           name: ${{ steps.artifact.outputs.artifact-ref }}
       - name: Install flatpak runner
-        run: sudo apt-get install -y flatpak
+        run: sudo apt-get update && sudo apt-get install -y flatpak
       - name: Install KDE runtime
         run: |
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo

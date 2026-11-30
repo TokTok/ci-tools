@@ -3,6 +3,7 @@
 # Copyright © 2026 The TokTok team
 import os
 import pathlib
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -20,8 +21,6 @@ class TestArtifactSha256(unittest.TestCase):
             old_cwd = os.getcwd()
             os.chdir(tmpdir)
             try:
-                import sys
-
                 # Mock sha256sum output
                 with patch("subprocess.check_output") as mock_run:
                     mock_run.return_value = b"deadbeef  test1.bin\n"
@@ -34,6 +33,36 @@ class TestArtifactSha256(unittest.TestCase):
                 sha_file = p / "test1.bin.sha256"
                 self.assertTrue(sha_file.exists())
                 self.assertEqual(sha_file.read_bytes(), b"deadbeef  test1.bin\n")
+            finally:
+                os.chdir(old_cwd)
+
+    def test_detects_project_name_when_empty(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            p = pathlib.Path(tmpdir)
+            (p / "CMakeLists.txt").write_text(
+                "project(CiTools VERSION 0.8.4)\n", encoding="utf-8"
+            )
+            (p / "README.md").write_text("# readme\n", encoding="utf-8")
+            gh_out = p / "github_output.txt"
+
+            old_cwd = os.getcwd()
+            os.chdir(tmpdir)
+            try:
+                with (
+                    patch(
+                        "subprocess.check_output", return_value=b"abc123  README.md\n"
+                    ),
+                    patch.dict(
+                        os.environ,
+                        {"GITHUB_ACTIONS": "true", "GITHUB_OUTPUT": str(gh_out)},
+                    ),
+                    patch.object(sys, "argv", ["artifact_sha256.py", "", "README.md"]),
+                ):
+                    sha256_main()
+
+                self.assertIn(
+                    "project-name=CiTools\n", gh_out.read_text(encoding="utf-8")
+                )
             finally:
                 os.chdir(old_cwd)
 

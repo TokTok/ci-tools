@@ -121,22 +121,3 @@ def get_default_repo() -> str:
         return github.repository_name()
     except Exception:
         return "ci-tools"
-
-
-def detect_project_name(root_dir: str) -> str | None:
-    """Detect the project name from CMakeLists.txt, mirroring CI logic."""
-    cmake_path = os.path.join(root_dir, "CMakeLists.txt")
-    if not os.path.exists(cmake_path):
-        return None
-
-    # Mirroring: pcregrep -M -o1 'project\(\s*(\S+)' CMakeLists.txt
-    import re
-
-    with open(cmake_path, "r") as f:
-        content = f.read()
-        match = re.search(r"project\(\s*(\S+)", content, re.MULTILINE)
-        if match:
-            # Strip potential quotes or closing parenthesis
-            name = match.group(1).split(")")[0].strip("\"'")
-            return name
-    return None

@@ -38,9 +38,9 @@ jobs:
       matrix:
         arch: [x86_64]
     runs-on: ubuntu-24.04
+    outputs:
+      project-name: ${{ steps.artifact.outputs.project-name }}
     steps:
-      - name: Install prerequisites
-        run: sudo apt-get install -y --no-install-recommends pcregrep
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -67,11 +67,7 @@ jobs:
       - name: Determine artifact file name
         id: artifact
         run: |
-          sudo apt-get install -y --no-install-recommends pcregrep
-          PROJECT_NAME="${{ inputs.project-name }}"
-          if [ -z "$PROJECT_NAME" ]; then
-            PROJECT_NAME="$(pcregrep -M -o1 'project\(\s*(\S+)' CMakeLists.txt)"
-          fi
+          PROJECT_NAME="$(third_party/ci-tools/tools/project_name.py "${{ inputs.project-name }}")"
           echo "project-name=$PROJECT_NAME" >>$GITHUB_OUTPUT
 
           ARTIFACT="$PROJECT_NAME-$(git rev-parse --short HEAD | head -c7)-${{ matrix.arch }}.AppImage"
@@ -151,8 +147,6 @@ jobs:
         arch: [x86_64]
     runs-on: ubuntu-22.04
     steps:
-      - name: Install prerequisites
-        run: sudo apt-get install -y --no-install-recommends pcregrep
       - uses: actions/checkout@v7
         if: inputs.test-files
         with:
@@ -162,10 +156,7 @@ jobs:
       - name: Determine artifact file name
         id: artifact
         run: |
-          PROJECT_NAME="${{ inputs.project-name }}"
-          if [ -z "$PROJECT_NAME" ]; then
-            PROJECT_NAME="$(pcregrep -M -o1 'project\(\s*(\S+)' CMakeLists.txt)"
-          fi
+          PROJECT_NAME="${{ needs.build.outputs.project-name }}"
           ARTIFACT="$PROJECT_NAME-$(git rev-parse --short HEAD | head -c7)-${{ matrix.arch }}.AppImage"
           echo "artifact=$ARTIFACT" >>$GITHUB_OUTPUT
           echo "artifact-ref=$PROJECT_NAME-${{ github.sha }}-appimage-${{ matrix.arch }}" >>$GITHUB_OUTPUT

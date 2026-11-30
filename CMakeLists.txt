@@ -48,9 +48,11 @@ target_include_directories(${BINARY_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 set_target_properties(
   ${BINARY_NAME}
   PROPERTIES
+    QT_ANDROID_PACKAGE_NAME chat.tox.citools
     QT_ANDROID_TARGET_SDK_VERSION 34
     QT_ANDROID_MIN_SDK_VERSION 24
     QT_ANDROID_PACKAGE_SOURCE_DIR
-    "${CMAKE_CURRENT_SOURCE_DIR}/platform/android/qt-${Qt6Core_VERSION}")
+    "${CMAKE_CURRENT_SOURCE_DIR}/platform/android/qt-${Qt6Core_VERSION_MAJOR}.${Qt6Core_VERSION_MINOR}"
+)
 
 include(Installation)

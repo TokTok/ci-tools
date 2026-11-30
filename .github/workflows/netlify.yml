@@ -31,6 +31,7 @@ on:
 
 jobs:
   deploy:
+    if: github.event_name == 'pull_request_target'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -40,7 +41,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Write preview URL to PR
-        if: github.event_name == 'pull_request_target' && inputs.comment
+        if: inputs.comment
         uses: thollander/actions-comment-pull-request@v3.0.1
         with:
           message: |
@@ -50,7 +51,7 @@ jobs:
       - name: Checkout tree
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           submodules: recursive
           allow-unsafe-pr-checkout: true
@@ -63,17 +64,13 @@ jobs:
       - name: Deploy to Netlify
         id: deployment
         run: |
-          if ${{ github.event_name == 'push' }}; then
-            netlify deploy --dir=_site --prod --json | tee deploy.json
-          else
-            netlify deploy --dir=_site --alias="deploy-preview-${{ github.event.number }}" --json | tee deploy.json
-          fi
+          netlify deploy --no-build --dir=_site --alias="deploy-preview-${{ github.event.number }}" --json >deploy.json
           page_url=$(jq -er '.url // .deploy_url' deploy.json)
           echo "page_url=$page_url" >>"$GITHUB_OUTPUT"
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
       - name: Write preview URL to PR
-        if: github.event_name == 'pull_request_target' && inputs.comment
+        if: inputs.comment
         uses: thollander/actions-comment-pull-request@v3.0.1
         with:
           message: |
@@ -81,7 +78,7 @@ jobs:
             > Preview URL: ${{ steps.deployment.outputs.page_url }}
           comment-tag: preview
       - name: Write warning comment if build failed
-        if: failure() && github.event_name == 'pull_request_target' && inputs.comment
+        if: failure() && inputs.comment
         uses: thollander/actions-comment-pull-request@v3.0.1
         with:
           message: |
