@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import verify_appimage
 import verify_common
-from lib import git
+from lib import git, github
 
 
 @dataclass
@@ -33,10 +33,26 @@ def main(config: Config) -> int:
 
     failed = []
 
-    print(f"--- Running verify_appimage for {repo} {tag} ---", file=sys.stderr)
-    appimage_config = verify_appimage.Config(tag=tag, repo=repo)
-    if verify_appimage.main(appimage_config) != 0:
-        failed.append("verify_appimage.py")
+    appimages = [verify_appimage.Config(tag=tag, repo=repo)]
+    # Not every project has a Fil-C AppImage.
+    if any(a.name.endswith("-filc.AppImage") for a in github.release_assets(tag)):
+        appimages.append(
+            verify_appimage.Config(
+                tag=tag,
+                repo=repo,
+                docker_service="filc-appimage",
+                artifact_suffix="-filc",
+            )
+        )
+
+    for appimage in appimages:
+        service = appimage.docker_service
+        print(
+            f"--- Running verify_appimage for {repo} {tag} ({service}) ---",
+            file=sys.stderr,
+        )
+        if verify_appimage.main(appimage) != 0:
+            failed.append(f"verify_appimage.py ({service})")
 
     if failed:
         print(f"Verifications failed: {', '.join(failed)}", file=sys.stderr)

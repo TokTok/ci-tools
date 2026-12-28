@@ -106,6 +106,8 @@ def main(config: Config) -> int:
                 "/qtox",
                 "--project-name",
                 project_name,
+                "--output",
+                appimage_asset.name,
                 "--",
             ],
             env={
@@ -116,12 +118,7 @@ def main(config: Config) -> int:
         print("Build completed successfully.", file=sys.stderr)
 
         # Find the produced AppImage in the workspace root
-        # Filename format: $PROJECT_NAME-$(git rev-parse --short HEAD | head -c7)-$ARCH.AppImage
-        sha = subprocess.check_output(  # nosec
-            ["git", "-C", workspace.root, "rev-parse", "--short", "HEAD"], text=True
-        ).strip()[:7]
-        local_name = f"{project_name}-{sha}-x86_64.AppImage"
-        local_path = os.path.join(workspace.root, local_name)
+        local_path = os.path.join(workspace.root, appimage_asset.name)
 
         if not os.path.exists(local_path):
             print(f"Local build failed to produce {local_path}", file=sys.stderr)
