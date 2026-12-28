@@ -395,7 +395,7 @@ jobs:
           Start-Sleep 5
           if ($app.HasExited) { exit 1 }
       - name: Download nircmd
-        run: curl -L https://www.nirsoft.net/utils/nircmd-x64.zip -o nircmd-x64.zip && unzip nircmd-x64.zip
+        run: curl -L https://www.nirsoft.net/utils/nircmd-x64.zip -o nircmd-x64.zip && Expand-Archive nircmd-x64.zip .
       - name: Take a screenshot
         run: ./nircmd.exe savescreenshot ${{ inputs.project-name }}-windows.png
       - name: Upload screenshot

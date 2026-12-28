@@ -18,6 +18,8 @@ class Config:
     tag: str
     repo: str
     project_name: str | None = None
+    docker_service: str = "alpine-appimage"
+    artifact_suffix: str = ""
 
 
 def parse_args() -> Config:
@@ -28,6 +30,16 @@ def parse_args() -> Config:
     )
     parser.add_argument(
         "--project-name", help="Project name (defaults to repo name)", default=None
+    )
+    parser.add_argument(
+        "--docker-service",
+        help="Docker compose service to build with",
+        default="alpine-appimage",
+    )
+    parser.add_argument(
+        "--artifact-suffix",
+        help="Optional suffix appended to arch in release asset name (e.g. -filc)",
+        default="",
     )
     return Config(**vars(parser.parse_args()))
 
@@ -58,21 +70,21 @@ def main(config: Config) -> int:
         print(f"Detected project name: {project_name}", file=sys.stderr)
 
         assets = gh.release_assets(tag)
-        # Search for AppImage assets matching the detected project name.
+        # Search for AppImage assets matching the detected project name and suffix.
+        expected_tail = f"-x86_64{config.artifact_suffix.lower()}.appimage"
         appimage_asset = next(
             (
                 a
                 for a in assets
                 if a.name.lower().startswith(project_name.lower())
-                and a.name.lower().endswith(".appimage")
-                and "x86_64" in a.name.lower()
+                and a.name.lower().endswith(expected_tail)
             ),
             None,
         )
 
         if not appimage_asset:
             print(
-                f"No x86_64 AppImage found for tag {tag} matching {project_name}",
+                f"No x86_64{config.artifact_suffix} AppImage found for tag {tag} matching {project_name}",
                 file=sys.stderr,
             )
             return 1
@@ -85,7 +97,7 @@ def main(config: Config) -> int:
         # 2. Build local
         print("Building local AppImage via Docker...", file=sys.stderr)
         workspace.run_docker(
-            "alpine-appimage",
+            config.docker_service,
             [
                 "third_party/ci-tools/platform/appimage/build.sh",
                 "--arch",

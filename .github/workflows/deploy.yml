@@ -15,7 +15,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-
   #############################################################
   # Preparation jobs
   #############################################################
@@ -40,6 +39,16 @@ jobs:
     uses: ./.github/workflows/deploy-appimage.yml
     needs: [prepare]
     with:
+      smoke-test: test/smoke-test.sh
+      test-files: test/smoke-test.sh
+
+  appimage-filc:
+    name: AppImage (Fil-C)
+    uses: ./.github/workflows/deploy-appimage.yml
+    needs: [prepare]
+    with:
+      docker-service: filc-appimage
+      artifact-suffix: -filc
       smoke-test: test/smoke-test.sh
       test-files: test/smoke-test.sh
 

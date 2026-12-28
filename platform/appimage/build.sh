@@ -79,7 +79,7 @@ readonly BUILD_DIR="$(realpath .)"
 readonly PROJECT_APP_DIR="$BUILD_DIR/$PROJECT_NAME.AppDir"
 
 # Pin appimagetool version for reproducibility
-readonly APPIMAGE_TOOL_VERSION="954"
+readonly APPIMAGE_TOOL_VERSION="955"
 readonly APPIMAGE_TOOL_URL="https://github.com/probonopd/go-appimage/releases/download/continuous/appimagetool-$APPIMAGE_TOOL_VERSION-x86_64.AppImage"
 
 rm -f appimagetool-*.AppImage
@@ -138,7 +138,6 @@ cmake --install _build --prefix "$PROJECT_NAME.AppDir/usr"
 ccache --show-stats
 
 export QTDIR=/opt/buildhome/qt
-export LD_LIBRARY_PATH="/opt/buildhome/lib:/opt/buildhome/lib64:$QTDIR/lib"
 
 # Copy offscreen/wayland plugins to the app dir.
 mkdir -p "$PROJECT_APP_DIR/$QTDIR/plugins/platforms"
@@ -147,7 +146,13 @@ cp -r "$QTDIR/plugins/platforms/libqwayland.so" "$PROJECT_APP_DIR/$QTDIR/plugins
 # Copy the tls plugins to the app dir, needed for https connections.
 cp -r "$QTDIR/plugins/tls/" "$PROJECT_APP_DIR/$QTDIR/plugins/"
 
-"$TOOL_EXTRACT_DIR/AppRun" -s deploy "$PROJECT_APP_DIR"/usr/share/applications/*.desktop
+LD_LIBRARY_PATH="/opt/buildhome/lib:/opt/buildhome/lib64:$QTDIR/lib" \
+  "$TOOL_EXTRACT_DIR/AppRun" -s deploy "$PROJECT_APP_DIR"/usr/share/applications/*.desktop
+
+# go-appimage's AppRun globs 'ld-*.so.*', which misses Fil-C's ld-fil1-x86_64.so,
+# and deploys the loader without +x.
+sed -i -e 's/ld-\*\.so\.\*/ld-*.so*/g' "$PROJECT_APP_DIR/AppRun"
+find "$PROJECT_APP_DIR" -name 'ld-*.so*' -exec chmod 0755 {} +
 
 # Normalize file permissions and timestamps for reproducibility
 echo "Normalizing AppDir..."
@@ -157,13 +162,15 @@ find "$PROJECT_APP_DIR" -type f -perm /0111 -exec chmod 0755 {} +
 find "$PROJECT_APP_DIR" -type f ! -perm /0111 -exec chmod 0644 {} +
 
 # print all links not contained inside the AppDir
-LD_LIBRARY_PATH='' find "$PROJECT_APP_DIR" -type f -exec ldd {} \; 2>&1 | grep '=>' | grep -v "$PROJECT_APP_DIR"
+LD_LIBRARY_PATH='' find "$PROJECT_APP_DIR" -type f -exec ldd {} \; 2>&1 | grep '=>' | grep -v "$PROJECT_APP_DIR" || true
+
+# Deterministic filename
+SHA="$(git rev-parse --short HEAD | head -c7)"
+readonly SHA
 
 # appimagetool (go-appimage) uses SOURCE_DATE_EPOCH for the SquashFS creation
 # time if set.
-"$TOOL_EXTRACT_DIR/AppRun" "$PROJECT_APP_DIR"
+ARCH="$ARCH" VERSION="$SHA" "$TOOL_EXTRACT_DIR/AppRun" "$PROJECT_APP_DIR"
 
-# Deterministic filename
-readonly SHA="$(git rev-parse --short HEAD | head -c7)"
 APPIMAGE_FILE="$PROJECT_NAME-$SHA-$ARCH.AppImage"
 sha256sum "$APPIMAGE_FILE" >"$APPIMAGE_FILE.sha256"
