@@ -21,6 +21,7 @@ for src in \
   "$ECR/restyler-black:v26.10.1" \
   "$ECR/restyler-clang-format:v16.0.6" \
   "$ECR/restyler-clang-format:v18.1.8" \
+  "$ECR/restyler-cmake-format:0.6.13-1" \
   "$ECR/restyler-dart-format:v3.1.13" \
   "$ECR/restyler-isort:v9.0.2" \
   "$ECR/restyler-nixfmt:v0.6.0" \
