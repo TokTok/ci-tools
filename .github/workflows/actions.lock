@@ -192,7 +192,7 @@ dependencies:
         repo_id: 833210650
     'subosito/flutter-action@v2':
         ref: 'v2'
-        commit: 'sha1-65e5822761c45b7f5db6a348c78e39e77e3ff2dc'
+        commit: 'sha1-1a449444c387b1966244ae4d4f8c696479add0b2'
         owner_id: 73028
         repo_id: 202116560
         uses:
